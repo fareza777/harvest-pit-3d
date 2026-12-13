@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Build output (reproducible via npm run build)
+dist/
+
+# Logs & caches
+*.log
+.vite/
+.cache/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

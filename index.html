@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="Harvest Pit 3D — Roblox-Style First-Person Physics Incremental Orchard Game" />
+  <title>Harvest Pit 3D</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='35%25' cy='30%25' r='70%25'%3E%3Cstop offset='0%25' stop-color='%23ff9a5a'/%3E%3Cstop offset='55%25' stop-color='%23e5483a'/%3E%3Cstop offset='100%25' stop-color='%23991e23'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23fef7e6'/%3E%3Ccircle cx='32' cy='38' r='19' fill='none' stroke='%23d49b38' stroke-width='4' stroke-dasharray='6 4'/%3E%3Ccircle cx='32' cy='34' r='14' fill='url(%23g)'/%3E%3Cellipse cx='27' cy='28' rx='4' ry='2.5' fill='%23ffd9b8' opacity='0.8' transform='rotate(-25 27 28)'/%3E%3Cpath d='M32 20 C34 11 43 10 45 14 C40 18 35 19 32 20 Z' fill='%234ea84f'/%3E%3Cpath d='M32 20 C29 12 22 12 21 16 C25 19 29 20 32 20 Z' fill='%233c8b40'/%3E%3C/svg%3E" />
+  <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js" async></script>
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Floating World Popups Layer (Pooled) -->
+    <div id="floating-layer" aria-hidden="true"></div>
+
+    <!-- Subtle Center Crosshair + Tool Overcharge Ring -->
+    <div id="crosshair" class="hidden" aria-hidden="true">
+      <svg class="crosshair-charge-svg" viewBox="0 0 36 36" width="36" height="36">
+        <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.32)" stroke-width="2.5"/>
+        <circle id="crosshair-charge-arc" cx="18" cy="18" r="15" fill="none" stroke="#ffcf40" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="94.2" stroke-dashoffset="94.2" transform="rotate(-90 18 18)"/>
+      </svg>
+      <div class="crosshair-dot"></div>
+    </div>
+
+    <!-- Instant 0-Second Stylized Game Title Overlay -->
+    <div id="title-overlay">
+      <div class="title-card">
+        <div class="title-banner-strip">SUNLIT PHYSICS ORCHARD</div>
+        <div class="title-emblem" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="58" height="58">
+            <defs>
+              <radialGradient id="emblemBerry" cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#ffaa64"/>
+                <stop offset="55%" stop-color="#f04838"/>
+                <stop offset="100%" stop-color="#991e23"/>
+              </radialGradient>
+            </defs>
+            <circle cx="32" cy="36" r="22" fill="none" stroke="#f5b82e" stroke-width="4" stroke-dasharray="7 4"/>
+            <circle cx="32" cy="34" r="15.5" fill="url(#emblemBerry)"/>
+            <ellipse cx="26.5" cy="27.5" rx="4.2" ry="2.4" fill="#ffe6cc" opacity="0.88" transform="rotate(-25 26.5 27.5)"/>
+            <path d="M32 19 C34 10 43 9 45 13 C40 17 35 18 32 19 Z" fill="#4ad95b"/>
+            <path d="M32 19 C29 11 22 11 21 15 C25 18 29 19 32 19 Z" fill="#2ea843"/>
+          </svg>
+        </div>
+        <h1 class="title-heading">HARVEST PIT <span>3D</span></h1>
+        <p class="title-subtitle">
+          Shake studded sunlit bushes, blast cascading fruit avalanches through the Neon Hoop into the deep stone pit, shatter Colossal Mega-Fruits, and excavate 5 vibrant biomes.
+        </p>
+        <div class="title-actions">
+          <button id="btn-play" class="btn-primary btn-play-hero" type="button">
+            <span class="play-triangle"></span>
+            PLAY NOW
+          </button>
+        </div>
+        <div class="title-hints">
+          <span class="hint-pill">Mouse: Free Aim</span>
+          <span class="hint-pill">WASD + Space: Walk &amp; Jump</span>
+          <span class="hint-pill">Click / RMB: Harvest &amp; Skill</span>
+          <span class="hint-pill">U / B / J: Menus</span>
+        </div>
+        <div class="title-footer-brand">Crafted by F7 Developer</div>
+      </div>
+    </div>
+
+    <!-- Main Gameplay HUD -->
+    <div id="hud" class="hidden">
+      <!-- Top Bar -->
+      <div class="hud-top">
+        <!-- Currency, Weather, Next Unlock, & Active Quests -->
+        <div class="hud-left-col">
+          <div class="hud-cluster hud-currency-card">
+            <div class="currency-main">
+              <span class="currency-coin-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M12 6.5v11"/><path d="M14.8 9.2a2.6 2.6 0 0 0-2.8-1.7c-1.5 0-2.5.8-2.5 2s1 1.7 2.6 2.1c1.6.4 2.7.9 2.7 2.2s-1.1 2.2-2.8 2.2a2.8 2.8 0 0 1-2.9-1.8"/></svg>
+              </span>
+              <span class="currency-symbol">$</span>
+              <span id="hud-cash">0</span>
+            </div>
+            <div class="currency-meta">
+              <span id="hud-rate" class="meta-pill meta-rate">+$0/s</span>
+              <span id="hud-combo" class="meta-pill combo-pill hidden">FEVER ×1.0</span>
+              <span id="hud-boost-badge" class="meta-pill boost-pill hidden">2x VALUE 03:00</span>
+            </div>
+          </div>
+
+          <div id="hud-weather-pill" class="hud-cluster weather-pill">
+            <span id="hud-weather-icon" class="weather-icon"></span>
+            <strong id="hud-weather-name">Golden Sunburst</strong>
+            <span id="hud-weather-effect" class="weather-effect">+45% Sprout</span>
+            <span id="hud-weather-timer" class="weather-timer">02:30</span>
+          </div>
+
+          <div id="hud-event-pill" class="hud-cluster event-pill">
+            <span id="hud-event-badge" class="event-badge">NEXT EVENT</span>
+            <strong id="hud-event-name">Double Hoop</strong>
+            <span id="hud-event-timer" class="event-timer">01:55</span>
+          </div>
+
+          <div id="hud-next-unlock" class="hud-cluster next-unlock-pill">
+            <div class="next-unlock-top">
+              <span class="next-tag">NEXT</span>
+              <strong id="next-unlock-name">Golden Plum</strong>
+              <span id="next-unlock-cost">$315</span>
+            </div>
+            <div class="next-unlock-bar">
+              <div id="next-unlock-fill" class="next-unlock-fill"></div>
+            </div>
+          </div>
+
+          <div id="hud-quests-card" class="hud-cluster quests-card desktop-only">
+            <div class="quests-header">
+              <span>ORCHARD QUESTS</span>
+              <span id="hud-quests-done">0 Done</span>
+            </div>
+            <div id="hud-quests-list" class="quests-list"></div>
+          </div>
+        </div>
+
+        <!-- Pit Depth & Biome Banner -->
+        <div class="hud-cluster hud-depth-card">
+          <div class="depth-header">
+            <span class="biome-tag-wrap">
+              <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><ellipse cx="10" cy="6" rx="7" ry="3"/><path d="M3 6l4 10h6l4-10"/></svg>
+              <span id="hud-biome-name" class="biome-tag">Sunlit Meadow</span>
+            </span>
+            <span id="hud-depth-label" class="depth-label">Pit Depth 0 / 1.80K</span>
+          </div>
+          <div class="depth-bar-track">
+            <div id="hud-depth-fill" class="depth-bar-fill"></div>
+          </div>
+          <div class="depth-footer">
+            <span id="hud-core-mult" class="core-tag">Pit Core: 1.00x</span>
+            <span id="hud-berries-count" class="berries-tag">0 Rolling</span>
+          </div>
+        </div>
+
+        <!-- Color-Coded 3D Roblox Utility Tiles + Pit Radar -->
+        <div class="hud-right-col">
+          <div class="hud-cluster hud-controls">
+            <button id="btn-blueprints" class="icon-btn btn-tile-indigo" type="button" title="Clockwork Blueprints (B)" aria-label="Blueprints">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+              <span id="bp-dot" class="notif-dot hidden"></span>
+            </button>
+            <button id="btn-barrel" class="icon-btn btn-tile-oak" type="button" title="Wooden Curing Barrel (C)" aria-label="Curing Barrel">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="7" ry="3"/><path d="M5 5v14c0 1.7 3.1 3 7 3s7-1.3 7-3V5"/><path d="M5 10c0 1.7 3.1 3 7 3s7-1.3 7-3"/><path d="M5 15c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg>
+              <span id="barrel-dot" class="notif-dot hidden"></span>
+            </button>
+            <button id="btn-logbook" class="icon-btn btn-tile-teal" type="button" title="Logbook, Compendium &amp; Weekly Ladder (J)" aria-label="Logbook">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+            </button>
+            <button id="btn-daily" class="icon-btn btn-tile-coral" type="button" title="Daily Rewards &amp; Contracts" aria-label="Daily Rewards">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13"/><path d="M3 12h18"/><path d="M7.5 8a2.5 2.5 0 1 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 1 1 0 5"/></svg>
+              <span id="daily-dot" class="notif-dot hidden"></span>
+            </button>
+            <button id="btn-achievements" class="icon-btn btn-tile-gold" type="button" title="Achievements" aria-label="Achievements">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+              <span id="ach-dot" class="notif-dot hidden"></span>
+            </button>
+            <button id="btn-photo-mode" class="icon-btn btn-tile-sky desktop-only" type="button" title="Clean Photo View (H)" aria-label="Clean Photo View">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+            </button>
+            <button id="btn-pointer-lock" class="icon-btn btn-tile-sky desktop-only" type="button" title="Toggle FPS Mouse Look (L)" aria-label="Toggle FPS Look">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
+            </button>
+            <button id="btn-mute" class="icon-btn btn-tile-slate" type="button" title="Mute Audio (M)" aria-label="Mute Audio">
+              <svg id="icon-vol-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              <svg id="icon-vol-off" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+            </button>
+            <button id="btn-settings" class="icon-btn btn-tile-slate" type="button" title="Settings &amp; Pause (Esc)" aria-label="Settings">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+          </div>
+          <div class="hud-cluster radar-wrap desktop-only" title="Orchard Pit Radar">
+            <canvas id="hud-radar" width="96" height="96"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Guided Live Onboarding Banner -->
+      <div id="onboarding-banner" class="onboarding-banner hidden">
+        <span id="onboarding-step-pill" class="step-pill">STEP 1/3</span>
+        <span id="onboarding-text">Move mouse to aim freely, Click to shake bushes, &amp; press Right-Click / R for Ground Slam!</span>
+        <button id="btn-dismiss-onboarding" class="mini-close" type="button" aria-label="Dismiss tip">&times;</button>
+      </div>
+
+      <!-- Colossal Mega-Fruit Live Boss Banner -->
+      <div id="mega-fruit-banner" class="mega-banner hidden">
+        <div class="mega-banner-head">
+          <span id="mega-fruit-title">COLOSSAL SUN-MELON SPROUTED!</span>
+          <span id="mega-fruit-hp-text">6 / 6 HP</span>
+        </div>
+        <div class="mega-hp-track">
+          <div id="mega-fruit-hp-fill" class="mega-hp-fill"></div>
+        </div>
+        <small>Check the glowing yellow Radar dot &amp; strike it for a 55+ berry burst!</small>
+      </div>
+
+      <!-- Active Stratum Challenge Banner -->
+      <div id="challenge-banner" class="challenge-banner hidden">
+        <div class="challenge-banner-row">
+          <div>
+            <strong id="challenge-banner-title">CHALLENGE: Manual Mastery</strong>
+            <small id="challenge-banner-progress">0 / 600 Depth</small>
+          </div>
+          <button id="btn-abandon-challenge" class="btn-challenge-abandon" type="button">Abandon</button>
+        </div>
+        <div class="challenge-bar-track">
+          <div id="challenge-banner-fill" class="challenge-bar-fill"></div>
+        </div>
+      </div>
+
+      <!-- Toast Notifications -->
+      <div id="toast-stack" aria-live="polite"></div>
+
+      <!-- Bottom Action Dock -->
+      <div class="hud-bottom">
+        <div class="dock-left">
+          <div class="tool-badge">
+            <div id="hud-tool-icon" class="tool-icon-tile" aria-hidden="true"></div>
+            <div class="tool-badge-text">
+              <span class="tool-kicker">EQUIPPED TOOL</span>
+              <strong id="hud-tool-name">Harvest Scoop</strong>
+            </div>
+          </div>
+          <button id="btn-tool-skill" class="btn-skill ready" type="button" title="Trigger Active Tool Skill (R or Right-Click)">
+            <div id="skill-cd-fill" class="skill-cd-fill"></div>
+            <div class="skill-content">
+              <strong id="hud-skill-name">Ground Slam</strong>
+              <small id="hud-skill-cd">READY (R / RMB)</small>
+            </div>
+          </button>
+          <button id="btn-ad-boost" class="btn-ad-perk" type="button">
+            <span class="ad-tag">AD</span>
+            <span>2x Pit Value (3m)</span>
+          </button>
+        </div>
+
+        <div class="dock-center">
+          <button id="btn-overdrive" class="btn-overdrive" type="button">
+            <div id="overdrive-fill" class="overdrive-fill"></div>
+            <div class="overdrive-content">
+              <span class="overdrive-title-row">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><polygon points="13 2 4 14 11 14 10 22 20 10 13 10 13 2"/></svg>
+                <span class="overdrive-title" id="overdrive-label">PIT SURGE 0%</span>
+              </span>
+              <span class="overdrive-sub" id="overdrive-sub">Drop berries to charge (Q)</span>
+            </div>
+          </button>
+          <button id="btn-excavate" class="btn-excavate hidden" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="m6 15 6 6 6-6"/><path d="M5 7h14"/></svg>
+            <span>DEEP EXCAVATION READY</span>
+          </button>
+        </div>
+
+        <div class="dock-right">
+          <button id="btn-upgrades" class="btn-upgrades" type="button">
+            <span class="upgrade-icon-badge" id="upgrade-affordable-badge">0</span>
+            <span>UPGRADES</span>
+            <kbd class="desktop-only">U</kbd>
+          </button>
+        </div>
+      </div>
+
+      <!-- Ergonomic 2-Thumb Mobile / Touch Controls -->
+      <div id="mobile-controls" class="hidden">
+        <div id="touch-joystick-zone">
+          <div id="joystick-base">
+            <div id="joystick-knob"></div>
+          </div>
+        </div>
+        <div class="mobile-action-cluster">
+          <div class="mobile-secondary-arc">
+            <button id="btn-mobile-auto" class="mobile-mini-btn mobile-auto-btn" type="button">AUTO</button>
+            <button id="btn-mobile-skill" class="mobile-mini-btn mobile-skill-btn" type="button">SLAM</button>
+            <button id="btn-mobile-jump" class="mobile-mini-btn mobile-jump-btn" type="button">JUMP</button>
+          </div>
+          <button id="btn-mobile-harvest" type="button">
+            <span>HARVEST</span>
+            <small>HOLD</small>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upgrades Side Drawer -->
+    <aside id="upgrade-drawer" class="side-drawer hidden" aria-label="Upgrades">
+      <div class="drawer-header">
+        <div>
+          <h2>Orchard Upgrades</h2>
+          <p class="drawer-sub">Balance: <strong id="drawer-cash">$0</strong></p>
+        </div>
+        <div class="drawer-header-actions">
+          <div class="bulk-toggle" role="group" aria-label="Buy amount">
+            <button class="bulk-btn active" data-bulk="1" type="button">1x</button>
+            <button class="bulk-btn" data-bulk="10" type="button">10x</button>
+            <button class="bulk-btn" data-bulk="max" type="button">Max</button>
+          </div>
+          <button id="btn-close-upgrades" class="icon-close-btn" type="button" aria-label="Close upgrades">&times;</button>
+        </div>
+      </div>
+
+      <div class="drawer-perks-strip">
+        <button id="btn-drawer-ad-boost" class="perk-chip" type="button">
+          <span class="ad-tag">AD</span> 2x Value (3m)
+        </button>
+        <button id="btn-drawer-ad-overdrive" class="perk-chip perk-chip-amber" type="button">
+          <span class="ad-tag">AD</span> Avalanche
+        </button>
+        <button id="btn-drawer-ad-mega" class="perk-chip perk-chip-purple" type="button">
+          <span class="ad-tag">AD</span> Colossal Fruit
+        </button>
+      </div>
+      <div id="autobuyer-strip" class="autobuyer-strip hidden">
+        <span>Auto-Buyer Engine (Blueprint)</span>
+        <label class="switch">
+          <input id="toggle-autobuyer" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div id="upgrade-list" class="upgrade-list"></div>
+    </aside>
+
+    <!-- Wooden Curing Barrel Modal (Timed Return Trigger) -->
+    <div id="barrel-modal" class="modal-backdrop hidden">
+      <div class="modal-card modal-card-wide">
+        <div class="modal-header modal-header-oak">
+          <span class="modal-kicker">TIMED ORCHARD RESERVE</span>
+          <h2>Wooden Curing Barrel</h2>
+          <button id="btn-close-barrel" class="icon-close-btn" type="button" aria-label="Close">&times;</button>
+        </div>
+        <p class="modal-narrative">
+          Seal surplus harvested fruit inside the brass-banded Curing Barrel to mature over real time. Return when the timer completes to claim guaranteed permanent Excavation Cores and a rich reserve of orchard funds.
+        </p>
+        <div id="barrel-status-box" class="barrel-status-box"></div>
+        <div id="barrel-batches-grid" class="barrel-batches-grid"></div>
+      </div>
+    </div>
+
+    <!-- Deep Excavation (Prestige) Modal -->
+    <div id="prestige-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header modal-header-amber">
+          <span class="modal-kicker">PIT EXCAVATION MILESTONE</span>
+          <h2>Deep Excavation</h2>
+          <button id="btn-close-prestige" class="icon-close-btn" type="button" aria-label="Close">&times;</button>
+        </div>
+        <p class="modal-narrative">
+          Channel the pressure of your harvested orchard into the pit core to bore deeper into the earth. Your current orchard upgrades and cash reset, while your permanent Pit Core Multiplier increases, Excavation Cores are awarded for Blueprints, and a new biome emerges around the rim.
+        </p>
+        <div class="prestige-compare">
+          <div class="compare-box">
+            <span>Current Core</span>
+            <strong id="prestige-current-mult">1.00x</strong>
+            <small id="prestige-current-biome">Sunlit Meadow</small>
+          </div>
+          <div class="compare-arrow">&rarr;</div>
+          <div class="compare-box compare-highlight">
+            <span>Next Core</span>
+            <strong id="prestige-next-mult">1.80x</strong>
+            <small id="prestige-next-biome">Autumn Grove</small>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-cancel-prestige" class="btn-secondary" type="button">Keep Harvesting</button>
+          <button id="btn-confirm-prestige" class="btn-primary" type="button">Excavate Deeper</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Offline Harvest Welcome Back Modal -->
+    <div id="offline-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header modal-header-emerald">
+          <span class="modal-kicker">WELCOME BACK</span>
+          <h2>Offline Harvest</h2>
+        </div>
+        <p class="modal-narrative" id="offline-summary">
+          While you were away, your mechanical windmills and railcarts continued rolling fruit into the Harvest Pit.
+        </p>
+        <div class="offline-reward-box">
+          <span>COLLECTED EARNINGS</span>
+          <strong id="offline-amount">$0</strong>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-claim-offline" class="btn-secondary" type="button">Claim</button>
+          <button id="btn-claim-offline-2x" class="btn-primary" type="button">
+            <span class="ad-tag">AD</span> Claim 2x
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings / Pause / About Modal -->
+    <div id="settings-modal" class="modal-backdrop hidden">
+      <div class="modal-card modal-card-wide">
+        <div class="modal-header modal-header-navy">
+          <span class="modal-kicker">PAUSED</span>
+          <h2>Settings &amp; Guide</h2>
+          <button id="btn-close-settings" class="icon-close-btn" type="button" aria-label="Resume">&times;</button>
+        </div>
+        <div class="settings-grid">
+          <div class="setting-row">
+            <div>
+              <strong>UI Theme</strong>
+              <small>Switch between Sunlit Light and Slate Dark HUD</small>
+            </div>
+            <div class="segmented-control">
+              <button id="btn-theme-light" class="seg-btn active" type="button">Light</button>
+              <button id="btn-theme-dark" class="seg-btn" type="button">Dark</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>ASMR Foley Volume</strong>
+              <small>Natural breeze &amp; tactile berry physics sounds</small>
+            </div>
+            <input id="range-volume" type="range" min="0" max="100" value="80" />
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Look Sensitivity</strong>
+              <small>Camera turn speed for mouse &amp; touch</small>
+            </div>
+            <input id="range-sensitivity" type="range" min="30" max="180" value="100" />
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Graphics Quality</strong>
+              <small>Adjust shadows &amp; render resolution</small>
+            </div>
+            <div class="segmented-control">
+              <button id="btn-qual-high" class="seg-btn active" type="button">High</button>
+              <button id="btn-qual-med" class="seg-btn" type="button">Balanced</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Touch Controls</strong>
+              <small>Show ergonomic 2-thumb mobile controls</small>
+            </div>
+            <label class="switch">
+              <input id="toggle-touch-ui" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Auto-Harvest Assist</strong>
+              <small>Automatically shake ripe bushes &amp; Mega-Fruits in range</small>
+            </div>
+            <label class="switch">
+              <input id="toggle-auto-harvest" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Camera Impact Juice</strong>
+              <small>Subtle camera shake on skills &amp; avalanches</small>
+            </div>
+            <label class="switch">
+              <input id="toggle-cam-shake" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="about-box">
+          <h3>About Harvest Pit 3D</h3>
+          <p class="modal-narrative">
+            Harvest Pit 3D is a vibrant Roblox-style first-person physics incremental orchard built with Three.js and procedural ASMR tactile sound design by F7 Developer. Shake studded bushes, launch fruits through glowing Neon Hoops, cure reserve barrels, unlock Clockwork Blueprints, and excavate 5 sunlit biomes at your own pace.
+          </p>
+        </div>
+
+        <div class="modal-actions modal-actions-split">
+          <button id="btn-reset-save" class="btn-danger-ghost" type="button">Reset Progress</button>
+          <button id="btn-resume-game" class="btn-primary" type="button">Resume Orchard</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Achievements Modal -->
+    <div id="achievements-modal" class="modal-backdrop hidden">
+      <div class="modal-card modal-card-wide">
+        <div class="modal-header modal-header-amber">
+          <span class="modal-kicker">ORCHARD MILESTONES</span>
+          <h2>Achievements</h2>
+          <button id="btn-close-achievements" class="icon-close-btn" type="button" aria-label="Close">&times;</button>
+        </div>
+        <div id="achievements-list" class="achievements-list"></div>
+      </div>
+    </div>
+
+    <!-- Daily Rewards & Contracts Modal -->
+    <div id="daily-modal" class="modal-backdrop hidden">
+      <div class="modal-card modal-card-wide">
+        <div class="modal-header modal-header-coral">
+          <span class="modal-kicker">ORCHARD CALENDAR • STREAK RETENTION</span>
+          <h2>Daily Harvest Bonus</h2>
+          <button id="btn-close-daily" class="icon-close-btn" type="button" aria-label="Close">&times;</button>
+        </div>
+        <p class="modal-narrative">
+          Return each day to collect a scaling crate of orchard funds AND build a permanent <strong>+10% Pit Core Streak Bonus per day (up to +70%)</strong> that stacks across every Deep Excavation!
+        </p>
+        <div id="daily-streak-banner" class="streak-banner">Current Streak Bonus: +0% Permanent Pit Core</div>
+        <div id="daily-grid" class="daily-grid"></div>
+        <div class="modal-actions" style="margin-bottom:14px;">
+          <button id="btn-claim-daily" class="btn-primary" type="button">Claim Today's Crate</button>
+        </div>
+        <div class="logbook-section-title">Daily Orchard Contracts (Earn Permanent Excavation Cores)</div>
+        <div id="daily-contracts-list" class="contracts-list"></div>
+      </div>
+    </div>
+
+    <!-- Clockwork Blueprints Permanent Skill Tree Modal -->
+    <div id="blueprints-modal" class="modal-backdrop hidden">
+      <div class="modal-card modal-card-wide">
+        <div class="modal-header modal-header-indigo">
+          <span class="modal-kicker">PERMANENT META-PROGRESSION</span>
+          <h2>Clockwork Blueprints</h2>
+          <button id="btn-close-blueprints" class="icon-close-btn" type="button" aria-label="Close">&times;</button>
+        </div>
+        <div class="cores-balance-bar">
+          <span>Excavation Cores Available:</span>
+          <strong id="bp-cores-count">0 Cores</strong>
+          <small>Earned from Deep Excavations, Daily Contracts, Curing Barrels, Challenges, &amp; Mega-Fruits</small>
+        </div>
+        <div class="logbook-section-title">Modular Pit Contraption Layout</div>
+        <div id="pit-layouts-grid" class="pit-layouts-grid"></div>
+        <div class="logbook-section-title">Grand Clockwork Spire (7-Stage 3D Landmark Monument)</div>
+        <div id="spire-builder-card" class="spire-card"></div>
+        <div class="logbook-section-title">Permanent Clockwork Blueprints</div>
+        <div id="blueprints-grid" class="blueprints-grid"></div>
+      </div>
+    </div>
+
+    <!-- Orchard Field Logbook, Compendium, Weekly Ladder & Stats Modal -->
+    <div id="logbook-modal" class="modal-backdrop hidden">
+      <div class="modal-card modal-card-wide">
+        <div class="modal-header modal-header-teal">
+          <span class="modal-kicker">THE GREAT BRASS ORCHARD</span>
+          <h2>Field Logbook &amp; Statistics</h2>
+          <button id="btn-close-logbook" class="icon-close-btn" type="button" aria-label="Close">&times;</button>
+        </div>
+        <div class="stats-grid" id="logbook-stats-grid"></div>
+        <div class="logbook-section-title">Personal Records</div>
+        <div class="records-grid" id="personal-records-grid"></div>
+        <div class="logbook-section-title">Stratum Challenge Runs (Earn +2 Cores &amp; Permanent Perks)</div>
+        <div class="challenges-grid" id="challenges-grid"></div>
+        <div class="logbook-section-title">Mastery Skins (Unlocked via Lifetime Harvested Fruits)</div>
+        <div class="skins-sub-label">Tool Finish</div>
+        <div class="skins-row" id="tool-skins-grid"></div>
+        <div class="skins-sub-label">Pit Masonry Finish</div>
+        <div class="skins-row" id="pit-skins-grid"></div>
+        <div class="logbook-section-title">Weekly Pit Depth Ladder (<span id="weekly-depth-label">0 Depth this week</span>)</div>
+        <div class="weekly-grid" id="weekly-ladder-grid"></div>
+        <div class="logbook-section-title">Unlocked Biomes (Switch Visual Atmosphere Anytime)</div>
+        <div class="biome-switcher-row" id="biome-switcher-row"></div>
+        <div class="logbook-section-title">Botanical &amp; Crystal Compendium (<span id="compendium-count">0/24</span> • <span id="compendium-bonus">+0% Pit Value</span>)</div>
+        <div class="compendium-grid" id="compendium-grid"></div>
+        <div class="logbook-section-title">Excavation Field Notes</div>
+        <div class="logbook-entries" id="logbook-entries"></div>
+      </div>
+    </div>
+
+    <!-- Clean Photo Mode Restore Pill -->
+    <button id="btn-exit-photo" class="photo-exit-pill hidden" type="button">
+      Press H or Click to Show HUD
+    </button>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
